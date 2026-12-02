@@ -1,7 +1,5 @@
 package no.nav.sak.infrastruktur.rest;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import jakarta.annotation.Priority;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
@@ -13,6 +11,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.ws.rs.Priorities;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 
@@ -24,11 +24,9 @@ import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 @Slf4j
 public class UnauthorizedExceptionHandlingFilter implements Filter {
 
-	public static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
-
-	static {
-		OBJECT_MAPPER.enable(SerializationFeature.WRAP_ROOT_VALUE);
-	}
+	private static final JsonMapper JSON_MAPPER = JsonMapper.builder()
+			.enable(SerializationFeature.WRAP_ROOT_VALUE)
+			.build();
 
 	@Override
 	public void doFilter(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain filterChain) throws IOException, ServletException {
@@ -37,7 +35,7 @@ public class UnauthorizedExceptionHandlingFilter implements Filter {
 		} catch (UnauthorizedException unauthorizedException) {
 			if (servletResponse instanceof HttpServletResponse httpServletResponse) {
 				httpServletResponse.setStatus(UNAUTHORIZED.value());
-				String s = OBJECT_MAPPER.writeValueAsString(unauthorizedException.getErrorResponse());
+				String s = JSON_MAPPER.writeValueAsString(unauthorizedException.getErrorResponse());
 				httpServletResponse.getWriter().write(s);
 
 				String path = servletRequest instanceof HttpServletRequest httpServletRequest ? httpServletRequest.getRequestURI() : "<unknown path>";
